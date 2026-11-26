@@ -1,0 +1,33 @@
+
+{
+  "id": "/Anar-Kala-Android/",
+  "name": "انار کالا",
+  "short_name": "انار کالا",
+  "description": "بازار آنلاین چندفروشندگی انار کالا",
+  "start_url": "/Anar-Kala-Android/",
+  "scope": "/Anar-Kala-Android/",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#b91c1c",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [
+    {
+      "src": "/Anar-Kala-Android/anar-icon.png.PNG",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Anar-Kala-Android/anar-icon.png.PNG",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
