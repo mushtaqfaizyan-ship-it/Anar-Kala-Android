@@ -7145,6 +7145,7 @@ async function renderAdminPanel() {
     );
 
     await renderAdminPasswordRequests();
+    await renderAdminOrderStats();
 
   } catch (error) {
 
