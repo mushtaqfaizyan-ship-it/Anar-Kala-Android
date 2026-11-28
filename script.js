@@ -6649,32 +6649,24 @@ async function renderAdminOrderStats() {
     const token = getOwnerToken();
     const dates = getKabulOrderDateBoundaries();
 
-    // این RPC در دیتابیس موجود است، SECURITY DEFINER دارد و
-    // از verify_owner_token برای بررسی نشست مالک استفاده می‌کند.
-    const [stores, orderStats] = await Promise.all([
-      getStores(),
-      supabaseRpc("admin_get_store_order_stats", {
-        p_token: token,
-        p_today_start: dates.todayStart,
-        p_tomorrow_start: dates.tomorrowStart,
-        p_month_start: dates.monthStart,
-        p_next_month_start: dates.nextMonthStart
-      })
-    ]);
-
-    const statsByStore = new Map();
-    (Array.isArray(orderStats) ? orderStats : []).forEach(item => {
-      statsByStore.set(String(item.store_id), item);
+    // دریافت مستقیم آمار از RPC؛ بدون وابستگی به getStores یا تطبیق شناسه‌ها
+    const orderStats = await supabaseRpc("admin_get_store_order_stats", {
+      p_token: token,
+      p_today_start: dates.todayStart,
+      p_tomorrow_start: dates.tomorrowStart,
+      p_month_start: dates.monthStart,
+      p_next_month_start: dates.nextMonthStart
     });
 
-    const rows = stores.map(store => {
-      const stat = statsByStore.get(String(store.id)) || {};
-      return {
-        name: store.name || stat.store_name || "فروشگاه بدون نام",
-        today: Number(stat.today || 0),
-        month: Number(stat.month || 0)
-      };
-    });
+    if (!Array.isArray(orderStats)) {
+      throw new Error("ساختار پاسخ آمار سفارش‌ها از دیتابیس معتبر نیست.");
+    }
+
+    const rows = orderStats.map(stat => ({
+      name: stat.store_name || "فروشگاه بدون نام",
+      today: Number(stat.today || 0),
+      month: Number(stat.month || 0)
+    }));
 
     const totalToday = rows.reduce((sum, item) => sum + item.today, 0);
     const totalMonth = rows.reduce((sum, item) => sum + item.month, 0);
@@ -6711,11 +6703,16 @@ async function renderAdminOrderStats() {
                   <td style="padding:10px;border-bottom:1px solid #eee;text-align:center;">${toFaDigits(item.month)}</td>
                 </tr>
               `).join("")}
+              <tr>
+                <th style="padding:10px;text-align:right;">مجموع</th>
+                <th style="padding:10px;text-align:center;">${toFaDigits(totalToday)}</th>
+                <th style="padding:10px;text-align:center;">${toFaDigits(totalMonth)}</th>
+              </tr>
             </tbody>
           </table>
         </div>
       `
-      : "<p>هنوز هیچ فروشگاهی ثبت نشده است.</p>";
+      : "<p>تابع دیتابیس هیچ آمار سفارشی برنگرداند. لطفاً پاسخ RPC در دیتابیس بررسی شود.</p>";
 
     container.innerHTML = summary + table;
 
@@ -6730,7 +6727,6 @@ async function renderAdminOrderStats() {
 
   }
 }
-
 
 function showAdminSection(sectionName) {
 
