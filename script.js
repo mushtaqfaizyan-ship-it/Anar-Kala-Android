@@ -1,4 +1,32 @@
 /* =====================================================
+   جلوگیری از زوم خودکار آیفون در تمام فیلدهای نوشتاری
+===================================================== */
+(function applyMobileInputFontSize() {
+  const css = `
+    input,
+    textarea,
+    select,
+    [contenteditable="true"],
+    [contenteditable=""] {
+      font-size: 16px !important;
+      -webkit-text-size-adjust: 100% !important;
+      text-size-adjust: 100% !important;
+    }
+  `;
+  function addStyle() {
+    if (document.getElementById('anarKalaNoZoomAllFields')) return;
+    const style = document.createElement('style');
+    style.id = 'anarKalaNoZoomAllFields';
+    style.textContent = css;
+    (document.head || document.documentElement).appendChild(style);
+  }
+  addStyle();
+  if (!document.head) {
+    document.addEventListener('DOMContentLoaded', addStyle, { once: true });
+  }
+})();
+
+/* =====================================================
    انار کالا
    نسخه متصل به Supabase
    خریدار + فروشنده + مالک
@@ -2801,8 +2829,12 @@ async function openStore(storeId) {
                 width:100%;
                 min-width:0;
                 height:46px;
-                font-size:16px;
+                font-size:16px !important;
                 line-height:normal;
+                -webkit-text-size-adjust:100%;
+                text-size-adjust:100%;
+                -webkit-appearance:none;
+                appearance:none;
                 box-sizing:border-box;
               ">
 
@@ -2849,6 +2881,28 @@ async function openStore(storeId) {
       );
 
     if (searchInput) {
+
+      // Prevent iOS Safari from zooming when the store search field receives focus.
+      searchInput.style.setProperty(
+        "font-size",
+        "16px",
+        "important"
+      );
+      searchInput.style.setProperty(
+        "-webkit-text-size-adjust",
+        "100%"
+      );
+
+      searchInput.addEventListener(
+        "focus",
+        function() {
+          searchInput.style.setProperty(
+            "font-size",
+            "16px",
+            "important"
+          );
+        }
+      );
 
       searchInput.addEventListener(
         "input",
