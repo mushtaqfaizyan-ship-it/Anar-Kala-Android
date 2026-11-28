@@ -2801,6 +2801,8 @@ async function openStore(storeId) {
                 width:100%;
                 min-width:0;
                 height:46px;
+                font-size:16px;
+                line-height:normal;
                 box-sizing:border-box;
               ">
 
