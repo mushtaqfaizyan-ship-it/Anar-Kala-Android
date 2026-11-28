@@ -2797,13 +2797,25 @@ async function openStore(storeId) {
               placeholder="جستجوی محصول در این فروشگاه..."
               autocomplete="off"
               style="
-                flex:1;
+                flex:1 1 auto;
+                width:100%;
                 min-width:0;
+                height:46px;
+                box-sizing:border-box;
               ">
 
             <button
               type="button"
               class="mainBtn"
+              style="
+                flex:0 0 auto;
+                width:auto;
+                min-width:78px;
+                padding:10px 12px;
+                font-size:14px;
+                white-space:nowrap;
+                box-sizing:border-box;
+              "
               onclick="
                 searchProductsInCurrentStore()
               ">
