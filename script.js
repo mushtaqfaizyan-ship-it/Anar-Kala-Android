@@ -1181,6 +1181,66 @@ function openWhatsapp(
 
 
 /* =====================================================
+   ثبت امن سفارش در دیتابیس
+   برای سفارش مستقیم و سبد خرید
+===================================================== */
+
+const pendingAnarKalaOrderRegistrations = new Set();
+
+async function registerAnarKalaOrder(storeId, items) {
+
+  const numericStoreId = Number(storeId);
+
+  if (!Number.isInteger(numericStoreId) || numericStoreId <= 0) {
+    throw new Error("شناسه فروشگاه معتبر نیست.");
+  }
+
+  if (!Array.isArray(items) || items.length === 0) {
+    throw new Error("محصولی برای ثبت سفارش وجود ندارد.");
+  }
+
+  const normalizedItems = items.map(item => {
+    const productId = Number(item.productId ?? item.id);
+    const quantity = Math.max(1, Math.floor(Number(item.quantity) || 1));
+
+    if (!Number.isInteger(productId) || productId <= 0) {
+      throw new Error("شناسه یکی از محصولات معتبر نیست.");
+    }
+
+    return {
+      productId: productId,
+      name: String(item.name || ""),
+      price: Number(item.price) || 0,
+      currency: normalizeCurrency(item.currency),
+      quantity: quantity,
+      image: String(item.image || "")
+    };
+  });
+
+  const orderKey = String(numericStoreId) + ":" +
+    normalizedItems
+      .map(item => String(item.productId) + "x" + String(item.quantity))
+      .sort()
+      .join(",");
+
+  if (pendingAnarKalaOrderRegistrations.has(orderKey)) {
+    throw new Error("این سفارش در حال ثبت است؛ لطفاً چند لحظه صبر کنید.");
+  }
+
+  pendingAnarKalaOrderRegistrations.add(orderKey);
+
+  try {
+    return await supabaseRpc("register_anar_kala_order", {
+      p_store_id: numericStoreId,
+      p_items: normalizedItems
+    });
+  } finally {
+    pendingAnarKalaOrderRegistrations.delete(orderKey);
+  }
+}
+
+
+/* =====================================================
    سفارش مستقیم واتساپ
 ===================================================== */
 
@@ -1261,6 +1321,16 @@ async function orderProductOnWhatsapp(
       formatMoney(price, product.currency) +
       "\n\n" +
       "لطفاً سفارش من را تأیید کنید.";
+
+    // ابتدا سفارش در دیتابیس ثبت می‌شود؛ سپس واتساپ باز می‌گردد.
+    await registerAnarKalaOrder(store.id, [{
+      productId: product.id,
+      name: product.name,
+      price: price,
+      currency: product.currency,
+      quantity: 1,
+      image: product.image || ""
+    }]);
 
     openWhatsapp(
       whatsapp,
@@ -3644,6 +3714,17 @@ async function sendCartToWhatsapp(
 
       return;
     }
+
+    // تمام محصولات سبد در یک سفارش ذخیره می‌شوند.
+    // تعداد هر محصول نگهداری می‌شود؛ آمار دیتابیس محصولات متفاوت را می‌شمارد.
+    await registerAnarKalaOrder(storeId, cart.map(item => ({
+      productId: item.productId,
+      name: item.name,
+      price: item.price,
+      currency: item.currency,
+      quantity: item.quantity,
+      image: item.image || ""
+    })));
 
     const opened =
       openWhatsapp(
